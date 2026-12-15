@@ -21,7 +21,7 @@ from classifier.prompts.yes_or_no_prompt import build_system_prompt
 # Настройки
 # ---------------------------------------------------------------------
 
-PROMPT_PATH = build_system_prompt()
+SYS_PROMPT = build_system_prompt()
 INPUT_PATH = Path("./info/merged.json")
 RESULTS_DIR = Path("./result/run")
 
@@ -121,21 +121,6 @@ def save_json_atomic(path: Path, data: Any) -> None:
         )
 
     temp_path.replace(path)
-
-
-def load_system_prompt(path: Path) -> str:
-    """Загружает системный промпт."""
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Системный промпт не найден: {path}"
-        )
-
-    prompt = path.read_text(encoding="utf-8").strip()
-
-    if not prompt:
-        raise ValueError("Системный промпт пустой.")
-
-    return prompt
 
 
 def normalize_label(value: Any) -> str | None:
@@ -637,7 +622,6 @@ def calculate_metrics(
 def run_evaluation(
     workers: int,
     input_path: Path = INPUT_PATH,
-    prompt_path: Path = PROMPT_PATH,
     provider: str = "sigma",
     model: str = DEFAULT_MODEL,
     temperature: float = DEFAULT_TEMPERATURE,
@@ -666,7 +650,7 @@ def run_evaluation(
             "Входной JSON должен содержать массив объектов."
         )
 
-    system_prompt = load_system_prompt(prompt_path)
+    system_prompt = SYS_PROMPT
 
     total_examples = len(records)
 
@@ -827,13 +811,6 @@ def main() -> None:
         type=Path,
         default=INPUT_PATH,
         help="Путь к входному JSON-файлу.",
-    )
-
-    parser.add_argument(
-        "--prompt",
-        type=Path,
-        default=PROMPT_PATH,
-        help="Путь к системному промпту.",
     )
 
     parser.add_argument(
