@@ -855,7 +855,6 @@ def main() -> None:
     output_path = run_evaluation(
         workers=args.workers,
         input_path=args.input,
-        prompt_path=args.prompt,
         provider=args.provider,
         model=args.model,
         temperature=args.temperature,
