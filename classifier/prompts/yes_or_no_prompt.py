@@ -1,5 +1,5 @@
 
-SYSTEM_PROMPT_TEMPLATE = f"""
+SYSTEM_PROMPT_TEMPLATE = """
 # СИСТЕМНЫЙ ПРОМПТ — Класификации ответа модели
 
 ## 1. Роль и задача
