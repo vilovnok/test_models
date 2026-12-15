@@ -124,16 +124,18 @@ def save_json_atomic(path: Path, data: Any) -> None:
     temp_path.replace(path)
 
 
-def normalize_label(value: Any) -> str | None:
+def normalize_label(value: Any) -> str:
     """
     Приводит значения разметки к единому формату:
     'да' / 'нет'.
 
+    None и null интерпретируются как 'нет'.
     Поддерживаемые варианты:
-    да, нет, yes, no, 1, 0.
+    да, нет, yes, no, 1, 0, None.
     """
+
     if value is None:
-        return None
+        return "нет"
 
     if isinstance(value, bool):
         return "да" if value else "нет"
@@ -154,11 +156,14 @@ def normalize_label(value: Any) -> str | None:
             "no": "нет",
             "1": "да",
             "0": "нет",
+            "null": "нет",
+            "none": "нет",
         }
 
-        return mapping.get(normalized)
+        if normalized in mapping:
+            return mapping[normalized]
 
-    return None
+    raise ValueError(f"Неизвестное значение метки: {value!r}")
 
 
 def calculate_final_status(labels: dict[str, Any]) -> str:
@@ -464,12 +469,9 @@ def process_record(
             if golden[name] is not None
         ]
 
-        full_match = (
-            len(comparable_labels) == len(ALL_LABELS)
-            and all(
-                prediction[name] == golden[name]
-                for name in comparable_labels
-            )
+        full_match = all(
+            prediction[name] == golden[name]
+            for name in ALL_LABELS
         )
 
         return {
@@ -646,6 +648,18 @@ def calculate_metrics(
             for criterion in ALL_LABELS
         ):
             overall_correct += 1
+
+    overall_total = len(evaluation)
+    overall_correct = sum(
+        1
+        for item in evaluation
+        if item["compaired"]["prediction"] is not None
+        and all(
+            item["compaired"]["prediction"][criterion]
+            == item["compaired"]["golden"][criterion]
+            for criterion in ALL_LABELS
+        )
+    )
 
     overall_accuracy = (
         overall_correct / overall_total
