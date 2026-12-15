@@ -1033,4 +1033,4 @@ SYSTEM_PROMPT_TEMPLATE_DEMO = """
 def build_system_prompt() -> str:
     """Возвращает системный промпт определения бесплатности карты."""
 
-    return SYSTEM_PROMPT_TEMPLATE
+    return SYSTEM_PROMPT_TEMPLATE_DEMO
