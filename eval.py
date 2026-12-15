@@ -43,6 +43,7 @@ _thread_local = threading.local()
 
 MAX_RETRIES = 10
 RETRY_DELAY = 2
+MAX_RESPONSE_RETRIES = 3
 
 DEFAULT_MODEL = "DeepSeek-V4.1-Flash"
 DEFAULT_TEMPERATURE = 0.1
@@ -349,6 +350,7 @@ def validate_prediction(
 # Обработка одного примера
 # ---------------------------------------------------------------------
 
+
 def process_record(
     index: int,
     record: dict[str, Any],
@@ -360,6 +362,9 @@ def process_record(
 ) -> dict[str, Any]:
     """
     Выполняет классификацию одного примера.
+
+    Повторяет генерацию при некорректном JSON или структуре ответа.
+    Временные ошибки API обрабатываются отдельно в invoke_with_retries().
 
     Возвращает входные данные, golden-разметку,
     prediction и результат полного сравнения.
@@ -399,14 +404,57 @@ def process_record(
             top_p=top_p,
         )
 
-        response = invoke_with_retries(
-            client=client,
-            system_prompt=system_prompt,
-            user_prompt=user_prompt,
-        )
+        # Количество повторных генераций при некорректном ответе.
+        MAX_RESPONSE_RETRIES = 3
 
-        parsed = extract_json(response)
-        prediction = validate_prediction(parsed)
+        prediction = None
+        last_error = None
+
+        for attempt in range(MAX_RESPONSE_RETRIES + 1):
+            try:
+                # Запрос к модели.
+                # Внутри функции отдельно обрабатываются ошибки API.
+                response = invoke_with_retries(
+                    client=client,
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                )
+
+                # Извлечение JSON.
+                parsed = extract_json(response)
+
+                # Проверка структуры и значений.
+                prediction = validate_prediction(parsed)
+
+                # Ответ корректный — завершаем цикл.
+                break
+
+            except (ValueError, TypeError, json.JSONDecodeError) as error:
+                last_error = error
+
+                if attempt == MAX_RESPONSE_RETRIES:
+                    raise ValueError(
+                        f"Пример {index}: не удалось получить "
+                        f"корректный ответ после "
+                        f"{MAX_RESPONSE_RETRIES + 1} генераций. "
+                        f"Последняя ошибка: {last_error}"
+                    ) from error
+
+                logging.warning(
+                    "Пример %s: некорректный ответ модели. "
+                    "Повторная генерация %s/%s. Ошибка: %s",
+                    index,
+                    attempt + 1,
+                    MAX_RESPONSE_RETRIES,
+                    error,
+                )
+
+                time.sleep(RETRY_DELAY)
+
+        if prediction is None:
+            raise RuntimeError(
+                f"Пример {index}: prediction не получен."
+            )
 
         # Полное совпадение проверяем по трём критериям
         # и final_status, если все golden-метки доступны.
