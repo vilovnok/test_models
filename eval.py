@@ -474,6 +474,10 @@ def process_record(
             for name in ALL_LABELS
         )
 
+        final_status_match = (
+            prediction["final_status"] == golden["final_status"]
+        )
+
         return {
             "index": index,
             "data": input_data,
@@ -481,6 +485,7 @@ def process_record(
                 "golden": golden,
                 "prediction": prediction,
                 "full_match": full_match,
+                "final_status_match": final_status_match,
             },
         }
 
@@ -497,6 +502,7 @@ def process_record(
                 "golden": golden,
                 "prediction": None,
                 "full_match": False,
+                "final_status_match": False,
             },
             "error": str(error),
         }
@@ -593,12 +599,23 @@ def calculate_binary_metrics(
     }
 
 
+
 def calculate_metrics(
     evaluation: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Рассчитывает метрики по всем критериям и overall_accuracy."""
+    """
+    Рассчитывает:
+    - классификационные метрики по каждому критерию;
+    - отдельное совпадение final_status;
+    - полное совпадение всех меток;
+    - распределение итоговых результатов.
+    """
 
     metrics = {}
+
+    # -------------------------------------------------
+    # Метрики по каждому критерию и final_status
+    # -------------------------------------------------
 
     for criterion in ALL_LABELS:
         golden_values = []
@@ -624,32 +641,69 @@ def calculate_metrics(
             prediction_values,
         )
 
-    # Overall accuracy:
-    # все четыре golden-значения должны быть доступны,
-    # а все четыре предсказания должны совпасть.
-    overall_total = 0
-    overall_correct = 0
+    # -------------------------------------------------
+    # Совпадение final_status
+    # -------------------------------------------------
+
+    final_status_correct = 0
+    final_status_incorrect = 0
+
+    golden_status_distribution = {
+        "да": 0,
+        "нет": 0,
+    }
+
+    prediction_status_distribution = {
+        "да": 0,
+        "нет": 0,
+    }
 
     for item in evaluation:
         compared = item["compaired"]
-        golden = compared["golden"]
+
+        golden_status = compared["golden"]["final_status"]
         prediction = compared["prediction"]
 
-        if not all(
-            golden[criterion] is not None
-            for criterion in ALL_LABELS
-        ):
+        if golden_status in golden_status_distribution:
+            golden_status_distribution[golden_status] += 1
+
+        if prediction is None:
+            final_status_incorrect += 1
             continue
 
-        overall_total += 1
+        predicted_status = prediction["final_status"]
 
-        if prediction is not None and all(
-            prediction[criterion] == golden[criterion]
-            for criterion in ALL_LABELS
-        ):
-            overall_correct += 1
+        if predicted_status in prediction_status_distribution:
+            prediction_status_distribution[predicted_status] += 1
+
+        if predicted_status == golden_status:
+            final_status_correct += 1
+        else:
+            final_status_incorrect += 1
+
+    final_status_total = len(evaluation)
+
+    final_status_accuracy = (
+        final_status_correct / final_status_total
+        if final_status_total > 0
+        else None
+    )
+
+    metrics["final_status_match"] = {
+        "total": final_status_total,
+        "correct": final_status_correct,
+        "incorrect": final_status_incorrect,
+        "accuracy": final_status_accuracy,
+        "golden_distribution": golden_status_distribution,
+        "prediction_distribution": prediction_status_distribution,
+    }
+
+    # -------------------------------------------------
+    # Полное совпадение всех четырёх меток
+    # -------------------------------------------------
 
     overall_total = len(evaluation)
+
     overall_correct = sum(
         1
         for item in evaluation
@@ -661,6 +715,8 @@ def calculate_metrics(
         )
     )
 
+    overall_incorrect = overall_total - overall_correct
+
     overall_accuracy = (
         overall_correct / overall_total
         if overall_total > 0
@@ -670,7 +726,7 @@ def calculate_metrics(
     metrics["overall"] = {
         "total": overall_total,
         "correct": overall_correct,
-        "incorrect": overall_total - overall_correct,
+        "incorrect": overall_incorrect,
         "accuracy": overall_accuracy,
     }
 
