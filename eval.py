@@ -233,6 +233,7 @@ def build_user_prompt(data: dict[str, Any]) -> str:
     gc_answer = data["gc_answer"] or ""
 
     return (
+        "Оцени входные данные согласно системному промпту.\n\n"
         f"Вопрос клиента: {client_question}\n\n"
         f"Ответ ассистента: {gc_answer}\n\n\n"
         f"Документы из RAG системы:\n\n"
