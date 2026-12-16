@@ -238,8 +238,7 @@ def format_documents(documents: str) -> str:
             f"Документ {document_number}: {document_content}"
         )
 
-    # return "\n\n".join(formatted_documents)
-    return "\n\n---\n\n".join(formatted_documents)
+    return "\n\n".join(formatted_documents)
 
 
 def build_user_prompt(data: dict[str, Any]) -> str:
