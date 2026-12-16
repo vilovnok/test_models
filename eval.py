@@ -210,24 +210,35 @@ def get_client(
 # ---------------------------------------------------------------------
 
 def format_documents(documents: str) -> str:
-    """Заменяет названия документов и добавляет пустые строки между ними."""
+    """Форматирует документы RAG, сохраняя их границы и объединяя
+    внутренние переносы строк в одну строку.
+    """
 
     if not documents:
         return ""
 
-    documents = re.sub(
-        r"Текст\s+(\d+):",
-        r"Документ \1:",
-        documents,
-    )
+    # Разделяем документы по маркерам Текст {номер}:
+    parts = re.split(r"Текст\s+(\d+):", documents)
 
-    documents = re.sub(
-        r"\n(?=Документ \d+:)",
-        "\n\n",
-        documents,
-    )
+    formatted_documents = []
 
-    return documents
+    # parts имеет структуру:
+    # [текст до первого документа, номер, содержимое, номер, содержимое, ...]
+    for i in range(1, len(parts), 2):
+        document_number = parts[i]
+        document_content = parts[i + 1]
+
+        # Убираем переносы строк внутри документа.
+        document_content = re.sub(r"\s*\n+\s*", " ", document_content)
+
+        # Убираем лишние пробелы.
+        document_content = re.sub(r" {2,}", " ", document_content).strip()
+
+        formatted_documents.append(
+            f"Документ {document_number}: {document_content}"
+        )
+
+    return "\n\n".join(formatted_documents)
 
 
 def build_user_prompt(data: dict[str, Any]) -> str:
