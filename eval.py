@@ -228,16 +228,15 @@ def build_user_prompt(data: dict[str, Any]) -> str:
             f"Отсутствуют обязательные поля: {missing_fields}"
         )
 
-    input_data = {
-        "faqs_markup_formatted": data["faqs_markup_formatted"],
-        "client_question": data["client_question"],
-        "gc_answer": data["gc_answer"],
-    }
+    documents = data["faqs_markup_formatted"] or ""
+    client_question = data["client_question"] or ""
+    gc_answer = data["gc_answer"] or ""
 
     return (
-        "Оцени входные данные согласно системному промпту.\n\n"
-        "Входные данные:\n"
-        f"{json.dumps(input_data, ensure_ascii=False, indent=2)}"
+        f"Вопрос клиента: {client_question}\n\n"
+        f"Ответ ассистента: {gc_answer}\n\n\n"
+        f"Документы из RAG системы:\n\n"
+        f"{documents}"
     )
 
 
