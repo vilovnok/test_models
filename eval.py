@@ -1,3 +1,4 @@
+import re
 import time
 import requests
 import argparse
@@ -208,6 +209,27 @@ def get_client(
 # Формирование запроса и обработка ответа модели
 # ---------------------------------------------------------------------
 
+def format_documents(documents: str) -> str:
+    """Заменяет названия документов и добавляет пустые строки между ними."""
+
+    if not documents:
+        return ""
+
+    documents = re.sub(
+        r"Текст\s+(\d+):",
+        r"Документ \1:",
+        documents,
+    )
+
+    documents = re.sub(
+        r"\n(?=Документ \d+:)",
+        "\n\n",
+        documents,
+    )
+
+    return documents
+
+
 def build_user_prompt(data: dict[str, Any]) -> str:
     """Формирует пользовательский запрос из входных данных."""
 
@@ -228,7 +250,7 @@ def build_user_prompt(data: dict[str, Any]) -> str:
             f"Отсутствуют обязательные поля: {missing_fields}"
         )
 
-    documents = data["faqs_markup_formatted"] or ""
+    documents = format_documents(data["faqs_markup_formatted"]) or ""
     client_question = data["client_question"] or ""
     gc_answer = data["gc_answer"] or ""
 
@@ -268,7 +290,6 @@ def extract_json(response: Any) -> dict[str, Any]:
         try:
             parsed = json.loads(content)
         except json.JSONDecodeError:
-            # Дополнительно пытаемся извлечь JSON-объект.
             start = content.find("{")
             end = content.rfind("}")
 
