@@ -268,8 +268,8 @@ def build_user_prompt(data: dict[str, Any]) -> str:
     return (
         f"Вопрос клиента: {client_question}\n\n"
         f"Ответ ассистента: {gc_answer}\n\n\n"
-        f"Документы из RAG системы:\n\n"
-        f"{documents}"
+        f"Документы из RAG системы:\n\n```"
+        f"{documents}```"
     )
 
 
