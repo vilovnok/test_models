@@ -86,6 +86,7 @@ def main() -> None:
             "filename": filename,
             "quality": best_match.get("quality"),
             "consistency": best_match.get("consistency"),
+            "status": best_match.get("status"),
         }
 
         merged.append(merged_item)
