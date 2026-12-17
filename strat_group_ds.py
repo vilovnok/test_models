@@ -15,7 +15,7 @@ output_dir = Path("info/strat_group_ds")
 
 output_dir.mkdir(parents=True, exist_ok=True)
 
-CONTROL_SIZE = 0.2
+CONTROL_SIZE = 0.6
 RANDOM_STATE = 42
 
 TARGET_FIELD = "final_status"
