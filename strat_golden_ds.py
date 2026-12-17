@@ -15,7 +15,7 @@ output_dir = Path("info/strat_golden_ds/consistency_positive")
 
 output_dir.mkdir(parents=True, exist_ok=True)
 
-CONTROL_SIZE = 0.2
+CONTROL_SIZE = 0.2177
 RANDOM_STATE = 42
 
 TARGET_FIELD = "final_status"
