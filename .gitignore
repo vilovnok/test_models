@@ -3,6 +3,7 @@ input.json
 output.json
 unmatched.json
 
+./trash/*.json
 .context/
 logs/
 data/*.csv
